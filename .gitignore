@@ -1,0 +1,21 @@
+bin/
+obj/
+.vs/
+.idea/
+*.user
+*.suo
+artifacts/
+publish/
+
+# Dados e configurações locais
+local.settings.json
+client_secret*.json
+google-oauth*.json
+*.db
+*.db-shm
+*.db-wal
+Backups/
+
+# Sistema operacional
+Thumbs.db
+.DS_Store
