@@ -22,6 +22,7 @@ public sealed class DatabaseTests
 
                 Assert.True(await context.Categories.CountAsync() >= 10);
                 Assert.True(await context.PaymentMethods.CountAsync() >= 4);
+                Assert.Single(await context.FinancialPlans.ToListAsync());
             }
         }
         finally

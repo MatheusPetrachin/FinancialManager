@@ -18,7 +18,8 @@ public sealed class EntryListItem
     public string StatusText => DisplayText.For(Entry.Status);
     public string CategoryName => Entry.Category?.Name ?? "—";
     public string PaymentMethodName => Entry.PaymentMethod?.Name ?? "—";
+    public string BudgetDestinationText => Entry.BudgetDestinationMonth?.ToString("MM/yyyy") ?? "—";
     public string AmountText => new Money(Entry.EffectiveAmountCents).ToCurrency();
     public string SignedAmountText => Entry.Type == EntryType.Income ? $"+ {AmountText}" : $"- {AmountText}";
-    public string SearchText => $"{Description} {TypeText} {StatusText} {CategoryName} {PaymentMethodName}";
+    public string SearchText => $"{Description} {TypeText} {StatusText} {CategoryName} {PaymentMethodName} {BudgetDestinationText}";
 }

@@ -23,6 +23,7 @@ public partial class MainWindow : Window
     private static readonly CultureInfo BrazilianCulture = CultureInfo.GetCultureInfo("pt-BR");
     private readonly DashboardService _dashboardService;
     private readonly FinancialEntryService _entryService;
+    private readonly FinancialPlanningService _planningService;
     private readonly IFinancialStore _store;
     private readonly IBackupService _backupService;
     private readonly IDatabaseInitializer _databaseInitializer;
@@ -34,6 +35,7 @@ public partial class MainWindow : Window
     public MainWindow(
         DashboardService dashboardService,
         FinancialEntryService entryService,
+        FinancialPlanningService planningService,
         IFinancialStore store,
         IBackupService backupService,
         IDatabaseInitializer databaseInitializer,
@@ -42,6 +44,7 @@ public partial class MainWindow : Window
         InitializeComponent();
         _dashboardService = dashboardService;
         _entryService = entryService;
+        _planningService = planningService;
         _store = store;
         _backupService = backupService;
         _databaseInitializer = databaseInitializer;
@@ -54,6 +57,8 @@ public partial class MainWindow : Window
         CategoryTypeCombo.SelectedIndex = 1;
         PaymentTypeCombo.ItemsSource = Enum.GetValues<PaymentMethodType>().Select(value => new EnumOption<PaymentMethodType>(value, DisplayText.For(value)));
         PaymentTypeCombo.SelectedIndex = 0;
+        AppModeCombo.ItemsSource = Enum.GetValues<AppMode>().Select(value => new EnumOption<AppMode>(value, DisplayText.For(value)));
+        AppModeCombo.SelectedIndex = 0;
         Loaded += MainWindow_Loaded;
         ShowPage(DashboardPanel, DashboardNavButton);
     }
@@ -78,17 +83,18 @@ public partial class MainWindow : Window
 
     private void DashboardNav_Click(object sender, RoutedEventArgs e) => ShowPage(DashboardPanel, DashboardNavButton);
     private void EntriesNav_Click(object sender, RoutedEventArgs e) => ShowPage(EntriesPanel, EntriesNavButton);
+    private void PlanningNav_Click(object sender, RoutedEventArgs e) => ShowPage(PlanningPanel, PlanningNavButton);
     private void CatalogNav_Click(object sender, RoutedEventArgs e) => ShowPage(CatalogPanel, CatalogNavButton);
     private void SettingsNav_Click(object sender, RoutedEventArgs e) => ShowPage(SettingsPanel, SettingsNavButton);
 
     private void ShowPage(Grid page, Button selectedButton)
     {
-        foreach (var panel in new[] { DashboardPanel, EntriesPanel, CatalogPanel, SettingsPanel })
+        foreach (var panel in new[] { DashboardPanel, EntriesPanel, PlanningPanel, CatalogPanel, SettingsPanel })
         {
             panel.Visibility = panel == page ? Visibility.Visible : Visibility.Collapsed;
         }
 
-        foreach (var button in new[] { DashboardNavButton, EntriesNavButton, CatalogNavButton, SettingsNavButton })
+        foreach (var button in new[] { DashboardNavButton, EntriesNavButton, PlanningNavButton, CatalogNavButton, SettingsNavButton })
         {
             button.Background = button == selectedButton
                 ? (Brush)FindResource("SidebarSelectedBrush")
@@ -113,7 +119,11 @@ public partial class MainWindow : Window
     {
         var from = _dashboardMonth;
         var to = _dashboardMonth.AddMonths(1).AddDays(-1);
-        var summary = await _dashboardService.GetAsync(from, to, DateOnly.FromDateTime(DateTime.Today));
+        var dashboardTask = _dashboardService.GetAsync(from, to, DateOnly.FromDateTime(DateTime.Today));
+        var planningTask = _planningService.GetAsync(from);
+        await Task.WhenAll(dashboardTask, planningTask);
+        var summary = await dashboardTask;
+        var planning = await planningTask;
 
         var period = _dashboardMonth.ToDateTime(TimeOnly.MinValue).ToString("MMMM 'de' yyyy", BrazilianCulture);
         DashboardPeriodText.Text = char.ToUpper(period[0], BrazilianCulture) + period[1..];
@@ -142,6 +152,112 @@ public partial class MainWindow : Window
         OperatingResultText.Text = $"Antes de investir: {Currency(summary.OperatingResultCents)}";
         CashFlowChart.SetData(summary.DailyPoints);
         UpcomingGrid.ItemsSource = summary.UpcomingEntries.Select(entry => new EntryListItem(entry)).ToArray();
+        ApplyPlanningSummary(planning, period);
+    }
+
+    private void ApplyPlanningSummary(PlanningSummary summary, string period)
+    {
+        PlanningPeriodText.Text = char.ToUpper(period[0], BrazilianCulture) + period[1..];
+        SelectEnum(AppModeCombo, summary.Plan.Mode);
+        MonthlyBudgetBox.Text = new Money(summary.Plan.MonthlyBudgetCents).Amount.ToString("N2", BrazilianCulture);
+        ReserveBalanceBox.Text = new Money(summary.Plan.ReserveBalanceCents).Amount.ToString("N2", BrazilianCulture);
+
+        BudgetValueText.Text = Currency(summary.Plan.MonthlyBudgetCents);
+        BudgetRemainingText.Text = summary.BudgetRemainingCents >= 0
+            ? $"{Currency(summary.BudgetRemainingCents)} restantes"
+            : $"{Currency(-summary.BudgetRemainingCents)} acima do orçamento";
+        BudgetSpentText.Text = Currency(summary.SpentCents);
+        BudgetCommittedText.Text = $"{Currency(summary.CommittedCents)} comprometidos";
+        ProjectedAvailableText.Text = Currency(summary.ProjectedAvailableCents);
+        ProjectedAvailableText.Foreground = summary.ProjectedAvailableCents switch
+        {
+            > 0 => (Brush)FindResource("SuccessBrush"),
+            < 0 => (Brush)FindResource("DangerBrush"),
+            _ => (Brush)FindResource("InfoBrush")
+        };
+
+        var allocationText = BuildAllocationText(summary);
+        AllocationSummaryText.Text = allocationText;
+        RunwayValueText.Text = FormatRunway(summary.MonthsOfRunway);
+        ReserveValueText.Text = $"Reserva: {Currency(summary.Plan.ReserveBalanceCents)}";
+        PlanningRunwayText.Text = $"Autonomia: {FormatRunway(summary.MonthsOfRunway)}";
+        PlanningAvailableText.Text = $"Disponível projetado: {Currency(summary.ProjectedAvailableCents)}";
+        PlanningAllocationText.Text = allocationText;
+
+        BudgetCategoriesGrid.ItemsSource = summary.Categories
+            .Where(item => item.Category.IsActive)
+            .Select(item => new CategoryBudgetListItem(item))
+            .ToArray();
+        CategoryLimitEditorPanel.IsEnabled = false;
+        CategoryLimitBox.Clear();
+    }
+
+    private async void SaveFinancialPlan_Click(object sender, RoutedEventArgs e)
+    {
+        if (AppModeCombo.SelectedItem is not EnumOption<AppMode> mode ||
+            !Money.TryParse(MonthlyBudgetBox.Text, out var monthlyBudget) ||
+            !Money.TryParse(ReserveBalanceBox.Text, out var reserveBalance))
+        {
+            ShowInfo("Informe o modo, o orçamento mensal e a reserva usando valores válidos.");
+            return;
+        }
+
+        await RunUiActionAsync(async () =>
+        {
+            await _planningService.SavePlanAsync(mode.Value, monthlyBudget.Cents, reserveBalance.Cents);
+            await RefreshDashboardAsync();
+        }, "Planejamento salvo");
+    }
+
+    private void BudgetCategoriesGrid_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (BudgetCategoriesGrid.SelectedItem is not CategoryBudgetListItem selected)
+        {
+            CategoryLimitEditorPanel.IsEnabled = false;
+            CategoryLimitBox.Clear();
+            return;
+        }
+
+        CategoryLimitEditorPanel.IsEnabled = true;
+        CategoryLimitBox.Text = selected.Summary.LimitCents is null
+            ? string.Empty
+            : new Money(selected.Summary.LimitCents.Value).Amount.ToString("N2", BrazilianCulture);
+    }
+
+    private async void SaveCategoryLimit_Click(object sender, RoutedEventArgs e)
+    {
+        if (BudgetCategoriesGrid.SelectedItem is not CategoryBudgetListItem selected)
+        {
+            ShowInfo("Selecione uma categoria de despesa.");
+            return;
+        }
+
+        if (!Money.TryParse(CategoryLimitBox.Text, out var limit))
+        {
+            ShowInfo("Informe um limite mensal válido.");
+            return;
+        }
+
+        await RunUiActionAsync(async () =>
+        {
+            await _planningService.SaveCategoryLimitAsync(selected.Category.Id, limit.Cents);
+            await RefreshDashboardAsync();
+        }, "Limite atualizado");
+    }
+
+    private async void ClearCategoryLimit_Click(object sender, RoutedEventArgs e)
+    {
+        if (BudgetCategoriesGrid.SelectedItem is not CategoryBudgetListItem selected)
+        {
+            ShowInfo("Selecione uma categoria de despesa.");
+            return;
+        }
+
+        await RunUiActionAsync(async () =>
+        {
+            await _planningService.SaveCategoryLimitAsync(selected.Category.Id, null);
+            await RefreshDashboardAsync();
+        }, "Limite removido");
     }
 
     private async void ApplyEntryFilter_Click(object sender, RoutedEventArgs e) => await RunUiActionAsync(RefreshEntriesAsync);
@@ -292,6 +408,7 @@ public partial class MainWindow : Window
             });
             CategoryNameBox.Clear();
             await RefreshCatalogsAsync();
+            await RefreshDashboardAsync();
         }, "Categoria adicionada");
     }
 
@@ -308,6 +425,7 @@ public partial class MainWindow : Window
             selected.Category.IsActive = !selected.Category.IsActive;
             await _store.SaveCategoryAsync(selected.Category);
             await RefreshCatalogsAsync();
+            await RefreshDashboardAsync();
         }, "Categoria atualizada");
     }
 
@@ -401,6 +519,41 @@ public partial class MainWindow : Window
         {
             IsEnabled = true;
         }
+    }
+
+    private static string BuildAllocationText(PlanningSummary summary)
+    {
+        var parts = new List<string>();
+        if (summary.AllocatedToOtherMonthsCents > 0)
+        {
+            parts.Add($"{Currency(summary.AllocatedToOtherMonthsCents)} reservados para outros meses");
+        }
+
+        if (summary.AllocatedFromOtherMonthsCents > 0)
+        {
+            parts.Add($"{Currency(summary.AllocatedFromOtherMonthsCents)} trazidos de outros meses");
+        }
+
+        return parts.Count == 0 ? "Nenhuma receita destinada a outro mês." : string.Join(" • ", parts);
+    }
+
+    private static string FormatRunway(decimal? months)
+    {
+        if (months is null)
+        {
+            return "Defina o orçamento";
+        }
+
+        var unit = months.Value == 1 ? "mês" : "meses";
+        return $"{months.Value.ToString("N1", BrazilianCulture)} {unit}";
+    }
+
+    private static void SelectEnum<T>(ComboBox comboBox, T value)
+        where T : struct, Enum
+    {
+        comboBox.SelectedItem = comboBox.Items
+            .Cast<EnumOption<T>>()
+            .First(option => EqualityComparer<T>.Default.Equals(option.Value, value));
     }
 
     private static string Currency(long cents) => new Money(cents).ToCurrency();

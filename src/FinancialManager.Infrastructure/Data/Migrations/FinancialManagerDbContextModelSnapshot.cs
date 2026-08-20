@@ -31,6 +31,9 @@ namespace FinancialManager.Infrastructure.Data.Migrations
                     b.Property<bool>("IsActive")
                         .HasColumnType("INTEGER");
 
+                    b.Property<long?>("MonthlyLimitCents")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(80)
@@ -174,6 +177,9 @@ namespace FinancialManager.Infrastructure.Data.Migrations
                     b.Property<DateOnly?>("ActualDate")
                         .HasColumnType("TEXT");
 
+                    b.Property<DateOnly?>("BudgetDestinationMonth")
+                        .HasColumnType("TEXT");
+
                     b.Property<Guid>("CategoryId")
                         .HasColumnType("TEXT");
 
@@ -216,6 +222,8 @@ namespace FinancialManager.Infrastructure.Data.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("BudgetDestinationMonth");
+
                     b.HasIndex("CategoryId");
 
                     b.HasIndex("ExpectedDate");
@@ -227,6 +235,41 @@ namespace FinancialManager.Infrastructure.Data.Migrations
                     b.HasIndex("Status", "ExpectedDate");
 
                     b.ToTable("financial_entries", (string)null);
+                });
+
+            modelBuilder.Entity("FinancialManager.Domain.Entities.FinancialPlan", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Mode")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("MonthlyBudgetCents")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("ReserveBalanceCents")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("financial_plans", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Id = new Guid("c1000000-0000-0000-0000-000000000001"),
+                            Mode = "Transition",
+                            MonthlyBudgetCents = 250000L,
+                            ReserveBalanceCents = 0L,
+                            UpdatedAtUtc = new DateTime(2026, 8, 20, 0, 0, 0, 0, DateTimeKind.Utc)
+                        });
                 });
 
             modelBuilder.Entity("FinancialManager.Domain.Entities.PaymentMethod", b =>

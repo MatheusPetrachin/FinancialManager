@@ -41,6 +41,12 @@
                             <TextBlock Text="Lançamentos" VerticalAlignment="Center" />
                         </StackPanel>
                     </Button>
+                    <Button x:Name="PlanningNavButton" Style="{StaticResource NavButtonStyle}" Click="PlanningNav_Click" AutomationProperties.Name="Planejamento">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xE9D2;" Style="{StaticResource FluentIconStyle}" Width="28" TextAlignment="Left" />
+                            <TextBlock Text="Planejamento" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
                     <Button x:Name="CatalogNavButton" Style="{StaticResource NavButtonStyle}" Click="CatalogNav_Click" AutomationProperties.Name="Categorias e contas">
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Text="&#xE8EC;" Style="{StaticResource FluentIconStyle}" Width="28" TextAlignment="Left" />
@@ -73,6 +79,7 @@
             <Grid Margin="30,26,30,18">
                 <Grid x:Name="DashboardPanel">
                     <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="*" />
@@ -135,7 +142,38 @@
                         </Border>
                     </UniformGrid>
 
-                    <Grid Grid.Row="2">
+                    <UniformGrid Grid.Row="2" Columns="4" Margin="0,0,0,18">
+                        <Border Style="{StaticResource CardStyle}" Margin="0,0,10,0" Padding="16">
+                            <StackPanel>
+                                <TextBlock Text="Orçamento mensal" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                <TextBlock x:Name="BudgetValueText" Text="R$ 0,00" FontSize="21" FontWeight="SemiBold" Margin="0,6,0,0" />
+                                <TextBlock x:Name="BudgetRemainingText" Text="R$ 0,00 restantes" Foreground="{DynamicResource TextFillColorSecondaryBrush}" FontSize="11" Margin="0,3,0,0" />
+                            </StackPanel>
+                        </Border>
+                        <Border Style="{StaticResource CardStyle}" Margin="4,0,6,0" Padding="16">
+                            <StackPanel>
+                                <TextBlock Text="Gasto realizado" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                <TextBlock x:Name="BudgetSpentText" Text="R$ 0,00" FontSize="21" FontWeight="SemiBold" Foreground="{StaticResource DangerBrush}" Margin="0,6,0,0" />
+                                <TextBlock x:Name="BudgetCommittedText" Text="R$ 0,00 comprometidos" Foreground="{DynamicResource TextFillColorSecondaryBrush}" FontSize="11" Margin="0,3,0,0" />
+                            </StackPanel>
+                        </Border>
+                        <Border Style="{StaticResource CardStyle}" Margin="6,0,4,0" Padding="16">
+                            <StackPanel>
+                                <TextBlock Text="Disponível projetado" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                <TextBlock x:Name="ProjectedAvailableText" Text="R$ 0,00" FontSize="21" FontWeight="SemiBold" Margin="0,6,0,0" />
+                                <TextBlock x:Name="AllocationSummaryText" Text="Sem valores destinados a outros meses" Foreground="{DynamicResource TextFillColorSecondaryBrush}" FontSize="11" Margin="0,3,0,0" TextTrimming="CharacterEllipsis" />
+                            </StackPanel>
+                        </Border>
+                        <Border Style="{StaticResource CardStyle}" Margin="10,0,0,0" Padding="16">
+                            <StackPanel>
+                                <TextBlock Text="Autonomia da reserva" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                <TextBlock x:Name="RunwayValueText" Text="—" FontSize="21" FontWeight="SemiBold" Foreground="{StaticResource InfoBrush}" Margin="0,6,0,0" />
+                                <TextBlock x:Name="ReserveValueText" Text="Reserva: R$ 0,00" Foreground="{DynamicResource TextFillColorSecondaryBrush}" FontSize="11" Margin="0,3,0,0" />
+                            </StackPanel>
+                        </Border>
+                    </UniformGrid>
+
+                    <Grid Grid.Row="3">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="1.8*" />
                             <ColumnDefinition Width="16" />
@@ -275,11 +313,125 @@
                                 <DataGridTextColumn Header="Tipo" Binding="{Binding TypeText}" Width="110" />
                                 <DataGridTextColumn Header="Categoria" Binding="{Binding CategoryName}" Width="150" />
                                 <DataGridTextColumn Header="Forma" Binding="{Binding PaymentMethodName}" Width="150" />
+                                <DataGridTextColumn Header="Orçamento" Binding="{Binding BudgetDestinationText}" Width="115" />
                                 <DataGridTextColumn Header="Status" Binding="{Binding StatusText}" Width="105" />
                                 <DataGridTextColumn Header="Valor" Binding="{Binding SignedAmountText}" Width="125" />
                             </DataGrid.Columns>
                         </DataGrid>
                     </Border>
+                </Grid>
+
+                <Grid x:Name="PlanningPanel" Visibility="Collapsed">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+
+                    <Grid>
+                        <StackPanel>
+                            <TextBlock Text="Planejamento financeiro" Style="{StaticResource PageTitleStyle}" />
+                            <TextBlock Text="Defina seu orçamento, sua reserva e acompanhe por quanto tempo ela sustenta seus gastos." Style="{StaticResource PageDescriptionStyle}" />
+                        </StackPanel>
+                        <Border Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                                BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
+                                BorderThickness="1"
+                                CornerRadius="6"
+                                Padding="16,9"
+                                HorizontalAlignment="Right"
+                                VerticalAlignment="Center">
+                            <TextBlock x:Name="PlanningPeriodText" FontWeight="SemiBold" MinWidth="130" TextAlignment="Center" />
+                        </Border>
+                    </Grid>
+
+                    <Grid Grid.Row="1" Margin="0,22,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="0.85*" MinWidth="320" />
+                            <ColumnDefinition Width="16" />
+                            <ColumnDefinition Width="1.45*" />
+                        </Grid.ColumnDefinitions>
+
+                        <Border Style="{StaticResource CardStyle}">
+                            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                <StackPanel>
+                                    <TextBlock Text="Plano atual" FontSize="18" FontWeight="SemiBold" />
+                                    <TextBlock Text="Os valores ficam no banco local e entram no backup." Style="{StaticResource PageDescriptionStyle}" Margin="0,3,0,18" />
+
+                                    <TextBlock Text="Modo" Style="{StaticResource FormLabelStyle}" />
+                                    <ComboBox x:Name="AppModeCombo" AutomationProperties.Name="Modo financeiro" />
+
+                                    <TextBlock Text="Orçamento mensal" Style="{StaticResource FormLabelStyle}" Margin="0,16,0,6" />
+                                    <TextBox x:Name="MonthlyBudgetBox" TextAlignment="Right" ToolTip="Ex.: 2.500,00" AutomationProperties.Name="Orçamento mensal" />
+
+                                    <TextBlock Text="Reserva disponível" Style="{StaticResource FormLabelStyle}" Margin="0,16,0,6" />
+                                    <TextBox x:Name="ReserveBalanceBox" TextAlignment="Right" ToolTip="Ex.: 25.000,00" AutomationProperties.Name="Reserva disponível" />
+
+                                    <Button Style="{StaticResource PrimaryButtonStyle}"
+                                            Margin="0,18,0,0"
+                                            HorizontalAlignment="Left"
+                                            Click="SaveFinancialPlan_Click">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="&#xE74E;" Style="{StaticResource FluentIconStyle}" Margin="0,0,8,0" />
+                                            <TextBlock Text="Salvar planejamento" />
+                                        </StackPanel>
+                                    </Button>
+
+                                    <Separator Margin="0,24,0,20" />
+
+                                    <TextBlock Text="Resumo do período" FontSize="17" FontWeight="SemiBold" />
+                                    <TextBlock x:Name="PlanningRunwayText" Text="Autonomia: —" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource InfoBrush}" Margin="0,14,0,0" />
+                                    <TextBlock x:Name="PlanningAvailableText" Text="Disponível projetado: R$ 0,00" Margin="0,8,0,0" />
+                                    <TextBlock x:Name="PlanningAllocationText" Text="Nenhuma receita destinada a outro mês." Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" Margin="0,8,0,0" />
+                                </StackPanel>
+                            </ScrollViewer>
+                        </Border>
+
+                        <Border Grid.Column="2" Style="{StaticResource CardStyle}">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="*" />
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
+
+                                <StackPanel>
+                                    <TextBlock Text="Limites por categoria" FontSize="18" FontWeight="SemiBold" />
+                                    <TextBlock Text="Compare o realizado e o comprometido com o limite mensal de cada despesa." Style="{StaticResource PageDescriptionStyle}" Margin="0,3,0,14" />
+                                </StackPanel>
+
+                                <DataGrid x:Name="BudgetCategoriesGrid"
+                                          Grid.Row="1"
+                                          IsReadOnly="True"
+                                          AutoGenerateColumns="False"
+                                          SelectionChanged="BudgetCategoriesGrid_SelectionChanged">
+                                    <DataGrid.Columns>
+                                        <DataGridTextColumn Header="Categoria" Binding="{Binding Name}" Width="*" />
+                                        <DataGridTextColumn Header="Limite" Binding="{Binding LimitText}" Width="98" />
+                                        <DataGridTextColumn Header="Realizado" Binding="{Binding SpentText}" Width="102" />
+                                        <DataGridTextColumn Header="Comprometido" Binding="{Binding CommittedText}" Width="112" />
+                                        <DataGridTextColumn Header="Restante" Binding="{Binding RemainingText}" Width="102" />
+                                    </DataGrid.Columns>
+                                </DataGrid>
+
+                                <Grid x:Name="CategoryLimitEditorPanel" Grid.Row="2" Margin="0,16,0,0" IsEnabled="False">
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                    </Grid.RowDefinitions>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="180" />
+                                        <ColumnDefinition Width="10" />
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="8" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="Limite mensal selecionado" Style="{StaticResource FormLabelStyle}" />
+                                    <TextBox x:Name="CategoryLimitBox" Grid.Row="1" TextAlignment="Right" ToolTip="Deixe sem limite usando Remover" AutomationProperties.Name="Limite mensal da categoria" />
+                                    <Button Grid.Row="1" Grid.Column="2" Style="{StaticResource PrimaryButtonStyle}" Click="SaveCategoryLimit_Click" Content="Salvar limite" />
+                                    <Button Grid.Row="1" Grid.Column="4" Style="{StaticResource SecondaryButtonStyle}" Click="ClearCategoryLimit_Click" Content="Remover" />
+                                </Grid>
+                            </Grid>
+                        </Border>
+                    </Grid>
                 </Grid>
 
                 <Grid x:Name="CatalogPanel" Visibility="Collapsed">

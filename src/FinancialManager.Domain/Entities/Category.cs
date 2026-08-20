@@ -10,6 +10,7 @@ public sealed class Category
     public string Color { get; set; } = "#64748B";
     public bool IsActive { get; set; } = true;
     public int SortOrder { get; set; }
+    public long? MonthlyLimitCents { get; set; }
 
     public ICollection<FinancialEntry> Entries { get; set; } = new List<FinancialEntry>();
 

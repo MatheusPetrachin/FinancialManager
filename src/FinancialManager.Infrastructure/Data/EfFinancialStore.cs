@@ -23,6 +23,24 @@ public sealed class EfFinancialStore(IDbContextFactory<FinancialManagerDbContext
             .ToListAsync(cancellationToken);
     }
 
+    public async Task<IReadOnlyList<FinancialEntry>> GetEntriesAffectingBudgetMonthAsync(
+        DateOnly monthStart,
+        DateOnly monthEnd,
+        CancellationToken cancellationToken = default)
+    {
+        await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
+        return await context.FinancialEntries
+            .AsNoTracking()
+            .Include(entry => entry.Category)
+            .Include(entry => entry.PaymentMethod)
+            .Where(entry =>
+                (entry.ExpectedDate >= monthStart && entry.ExpectedDate <= monthEnd) ||
+                entry.BudgetDestinationMonth == monthStart)
+            .OrderBy(entry => entry.ExpectedDate)
+            .ThenBy(entry => entry.Description)
+            .ToListAsync(cancellationToken);
+    }
+
     public async Task<FinancialEntry?> GetEntryAsync(Guid id, CancellationToken cancellationToken = default)
     {
         await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
@@ -111,6 +129,34 @@ public sealed class EfFinancialStore(IDbContextFactory<FinancialManagerDbContext
         else
         {
             context.PaymentMethods.Add(paymentMethod);
+        }
+
+        await context.SaveChangesAsync(cancellationToken);
+    }
+
+    public async Task<FinancialPlan> GetFinancialPlanAsync(CancellationToken cancellationToken = default)
+    {
+        await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
+        return await context.FinancialPlans
+            .AsNoTracking()
+            .SingleOrDefaultAsync(item => item.Id == FinancialPlan.DefaultId, cancellationToken)
+            ?? new FinancialPlan();
+    }
+
+    public async Task SaveFinancialPlanAsync(FinancialPlan plan, CancellationToken cancellationToken = default)
+    {
+        plan.Id = FinancialPlan.DefaultId;
+        plan.UpdatedAtUtc = DateTime.UtcNow;
+
+        await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
+        var exists = await context.FinancialPlans.AnyAsync(item => item.Id == plan.Id, cancellationToken);
+        if (exists)
+        {
+            context.FinancialPlans.Update(plan);
+        }
+        else
+        {
+            context.FinancialPlans.Add(plan);
         }
 
         await context.SaveChangesAsync(cancellationToken);

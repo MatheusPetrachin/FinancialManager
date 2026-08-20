@@ -74,6 +74,16 @@ public sealed class FinancialEntryService(IFinancialStore store)
             throw new ArgumentException("Informe a data efetiva para um lançamento realizado.");
         }
 
+        if (request.BudgetDestinationMonth is not null && request.Type != EntryType.Income)
+        {
+            throw new ArgumentException("Somente receitas podem ser destinadas ao orçamento de outro mês.");
+        }
+
+        if (request.BudgetDestinationMonth is not null && request.Recurrence != RecurrenceFrequency.None)
+        {
+            throw new ArgumentException("Uma receita destinada a outro mês não pode ser criada como recorrente.");
+        }
+
         if (request.Recurrence != RecurrenceFrequency.None && request.RepeatUntil is null)
         {
             throw new ArgumentException("Informe até quando o lançamento deve se repetir.");
@@ -132,6 +142,11 @@ public sealed class FinancialEntryService(IFinancialStore store)
         entry.ActualAmountCents = request.ActualAmountCents;
         entry.ExpectedDate = expectedDate;
         entry.ActualDate = request.ActualDate;
+        var destinationMonth = request.BudgetDestinationMonth is null
+            ? (DateOnly?)null
+            : new DateOnly(request.BudgetDestinationMonth.Value.Year, request.BudgetDestinationMonth.Value.Month, 1);
+        var entryMonth = new DateOnly(expectedDate.Year, expectedDate.Month, 1);
+        entry.BudgetDestinationMonth = destinationMonth == entryMonth ? null : destinationMonth;
         entry.CategoryId = request.CategoryId;
         entry.PaymentMethodId = request.PaymentMethodId;
         entry.Notes = string.IsNullOrWhiteSpace(request.Notes) ? null : request.Notes.Trim();

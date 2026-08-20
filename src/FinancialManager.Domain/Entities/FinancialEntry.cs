@@ -12,6 +12,7 @@ public sealed class FinancialEntry
     public long? ActualAmountCents { get; set; }
     public DateOnly ExpectedDate { get; set; }
     public DateOnly? ActualDate { get; set; }
+    public DateOnly? BudgetDestinationMonth { get; set; }
     public Guid CategoryId { get; set; }
     public Category? Category { get; set; }
     public Guid? PaymentMethodId { get; set; }

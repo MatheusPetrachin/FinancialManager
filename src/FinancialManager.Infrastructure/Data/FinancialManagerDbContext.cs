@@ -9,6 +9,7 @@ public sealed class FinancialManagerDbContext(DbContextOptions<FinancialManagerD
     public DbSet<FinancialEntry> FinancialEntries => Set<FinancialEntry>();
     public DbSet<Category> Categories => Set<Category>();
     public DbSet<PaymentMethod> PaymentMethods => Set<PaymentMethod>();
+    public DbSet<FinancialPlan> FinancialPlans => Set<FinancialPlan>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -23,6 +24,7 @@ public sealed class FinancialManagerDbContext(DbContextOptions<FinancialManagerD
             entity.Ignore(item => item.EffectiveAmountCents);
             entity.Ignore(item => item.SignedAmountCents);
             entity.HasIndex(item => item.ExpectedDate);
+            entity.HasIndex(item => item.BudgetDestinationMonth);
             entity.HasIndex(item => new { item.Status, item.ExpectedDate });
             entity.HasIndex(item => item.RecurrenceGroupId);
             entity.HasOne(item => item.Category)
@@ -54,6 +56,21 @@ public sealed class FinancialManagerDbContext(DbContextOptions<FinancialManagerD
             entity.Property(item => item.Type).HasConversion<string>().HasMaxLength(30);
             entity.HasIndex(item => item.Name).IsUnique();
             entity.HasData(SeedData.PaymentMethods);
+        });
+
+        modelBuilder.Entity<FinancialPlan>(entity =>
+        {
+            entity.ToTable("financial_plans");
+            entity.HasKey(item => item.Id);
+            entity.Property(item => item.Mode).HasConversion<string>().HasMaxLength(20);
+            entity.HasData(new FinancialPlan
+            {
+                Id = FinancialPlan.DefaultId,
+                Mode = FinancialManager.Domain.Enums.AppMode.Transition,
+                MonthlyBudgetCents = 250_000,
+                ReserveBalanceCents = 0,
+                UpdatedAtUtc = new DateTime(2026, 8, 20, 0, 0, 0, DateTimeKind.Utc)
+            });
         });
     }
 }

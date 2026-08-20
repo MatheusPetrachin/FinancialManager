@@ -2,6 +2,8 @@
 
 Aplicação desktop Windows para gerenciamento financeiro pessoal. Os lançamentos são livres por data; dias de recebimento ou pagamento não são fixados pelo sistema.
 
+Além do fluxo de caixa mensal, o aplicativo acompanha orçamento, reserva e autonomia financeira: quantos meses a reserva sustenta o orçamento configurado.
+
 ## Tecnologias
 
 - WPF e .NET 10
@@ -10,6 +12,16 @@ Aplicação desktop Windows para gerenciamento financeiro pessoal. Os lançament
 - SQLite local
 - OAuth 2.0 do Google para aplicativo desktop
 
+## Funcionalidades
+
+- Receitas, despesas e investimentos planejados ou realizados.
+- Recorrência livre e filtros por período.
+- Dashboard com saldo, gráfico diário, orçamento e autonomia da reserva.
+- Limites mensais por categoria de despesa.
+- Receita destinada ao orçamento de outro mês, sem distorcer o disponível atual.
+- Modos Transição e Normal sem perda de histórico.
+- Backup local do banco SQLite.
+
 ## Estrutura
 
 - `src/FinancialManager.Domain`: entidades e regras centrais.
@@ -17,6 +29,8 @@ Aplicação desktop Windows para gerenciamento financeiro pessoal. Os lançament
 - `src/FinancialManager.Infrastructure`: SQLite, autenticação e backup.
 - `src/FinancialManager.Desktop`: interface WPF.
 - `tests/FinancialManager.Tests`: testes automatizados.
+- `docs`: produto, arquitetura, decisões e roadmap.
+- `prompts`: modelos para continuar o desenvolvimento com IA usando menos contexto.
 
 ## Executar
 

@@ -3,7 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Lançamento"
         Icon="{StaticResource AppIcon}"
-        Width="590" Height="760"
+        Width="590" Height="800"
         WindowStartupLocation="CenterOwner"
         ResizeMode="NoResize"
         Loaded="EntryDialog_Loaded">
@@ -86,6 +86,30 @@
                             <DatePicker x:Name="ActualDatePicker" AutomationProperties.Name="Data efetiva" />
                         </StackPanel>
                     </Grid>
+
+                    <Border x:Name="BudgetDestinationPanel"
+                            Background="{DynamicResource SubtleFillColorSecondaryBrush}"
+                            CornerRadius="6"
+                            Padding="14"
+                            Margin="0,14,0,0"
+                            Visibility="Collapsed">
+                        <StackPanel>
+                            <CheckBox x:Name="AllocateToMonthCheckBox"
+                                      Content="Destinar esta receita ao orçamento de outro mês"
+                                      FontWeight="SemiBold"
+                                      Checked="AllocateToMonthCheckBox_Changed"
+                                      Unchecked="AllocateToMonthCheckBox_Changed" />
+                            <TextBlock Text="O recebimento continua no histórico desta data, mas só fica disponível no mês escolhido."
+                                       Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                       FontSize="12"
+                                       TextWrapping="Wrap"
+                                       Margin="24,5,0,10" />
+                            <StackPanel x:Name="BudgetDestinationPickerPanel" Margin="24,0,0,0" IsEnabled="False">
+                                <TextBlock Text="Mês de destino" FontWeight="SemiBold" Margin="0,0,0,5" />
+                                <DatePicker x:Name="BudgetDestinationDatePicker" AutomationProperties.Name="Mês de destino da receita" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
 
                     <Grid x:Name="RecurrencePanel" Margin="0,14,0,0">
                         <Grid.ColumnDefinitions>

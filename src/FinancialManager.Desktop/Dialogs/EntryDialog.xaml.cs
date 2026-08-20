@@ -33,6 +33,7 @@ public partial class EntryDialog : Window
         ExpectedDatePicker.SelectedDate = DateTime.Today;
         ActualDatePicker.SelectedDate = DateTime.Today;
         RepeatUntilPicker.SelectedDate = DateTime.Today.AddMonths(11);
+        BudgetDestinationDatePicker.SelectedDate = new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1).AddMonths(1);
 
         if (existing is not null)
         {
@@ -52,6 +53,8 @@ public partial class EntryDialog : Window
         ActualAmountBox.Text = entry.ActualAmountCents is null ? string.Empty : new Money(entry.ActualAmountCents.Value).Amount.ToString("N2");
         ExpectedDatePicker.SelectedDate = entry.ExpectedDate.ToDateTime(TimeOnly.MinValue);
         ActualDatePicker.SelectedDate = entry.ActualDate?.ToDateTime(TimeOnly.MinValue);
+        AllocateToMonthCheckBox.IsChecked = entry.BudgetDestinationMonth is not null;
+        BudgetDestinationDatePicker.SelectedDate = entry.BudgetDestinationMonth?.ToDateTime(TimeOnly.MinValue);
         NotesBox.Text = entry.Notes;
         PaymentMethodCombo.SelectedItem = paymentMethods.FirstOrDefault(method => method.Id == entry.PaymentMethodId);
         RecurrencePanel.Visibility = Visibility.Collapsed;
@@ -64,7 +67,16 @@ public partial class EntryDialog : Window
         DescriptionBox.SelectAll();
     }
 
-    private void TypeCombo_SelectionChanged(object sender, SelectionChangedEventArgs e) => RefreshCategories(_existing?.CategoryId);
+    private void TypeCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        RefreshCategories(_existing?.CategoryId);
+        var isIncome = TypeCombo.SelectedItem is EnumOption<EntryType> option && option.Value == EntryType.Income;
+        BudgetDestinationPanel.Visibility = isIncome ? Visibility.Visible : Visibility.Collapsed;
+        if (!isIncome)
+        {
+            AllocateToMonthCheckBox.IsChecked = false;
+        }
+    }
 
     private void RefreshCategories(Guid? selectedId)
     {
@@ -92,6 +104,18 @@ public partial class EntryDialog : Window
     {
         RepeatUntilPanel.IsEnabled = RecurrenceCombo.SelectedItem is EnumOption<RecurrenceFrequency> option &&
                                     option.Value != RecurrenceFrequency.None;
+    }
+
+    private void AllocateToMonthCheckBox_Changed(object sender, RoutedEventArgs e)
+    {
+        var allocate = AllocateToMonthCheckBox.IsChecked == true;
+        BudgetDestinationPickerPanel.IsEnabled = allocate;
+        RecurrencePanel.IsEnabled = !allocate;
+
+        if (allocate && RecurrenceCombo.Items.Count > 0)
+        {
+            SelectEnum(RecurrenceCombo, RecurrenceFrequency.None);
+        }
     }
 
     private void Save_Click(object sender, RoutedEventArgs e)
@@ -133,6 +157,17 @@ public partial class EntryDialog : Window
         }
 
         var isCompleted = status.Value == EntryStatus.Completed;
+        DateOnly? budgetDestinationMonth = null;
+        if (type.Value == EntryType.Income && AllocateToMonthCheckBox.IsChecked == true)
+        {
+            if (BudgetDestinationDatePicker.SelectedDate is null)
+            {
+                ValidationText.Text = "Informe o mês de destino da receita.";
+                return;
+            }
+
+            budgetDestinationMonth = DateOnly.FromDateTime(BudgetDestinationDatePicker.SelectedDate.Value);
+        }
 
         Request = new EntrySaveRequest(
             _existing?.Id,
@@ -145,6 +180,7 @@ public partial class EntryDialog : Window
             !isCompleted || ActualDatePicker.SelectedDate is null
                 ? null
                 : DateOnly.FromDateTime(ActualDatePicker.SelectedDate.Value),
+            budgetDestinationMonth,
             category.Id,
             (PaymentMethodCombo.SelectedItem as PaymentMethod)?.Id,
             NotesBox.Text,

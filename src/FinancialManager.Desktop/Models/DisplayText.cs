@@ -4,6 +4,13 @@ namespace FinancialManager.Desktop.Models;
 
 public static class DisplayText
 {
+    public static string For(AppMode value) => value switch
+    {
+        AppMode.Transition => "Transição",
+        AppMode.Normal => "Normal",
+        _ => value.ToString()
+    };
+
     public static string For(EntryType value) => value switch
     {
         EntryType.Income => "Receita",

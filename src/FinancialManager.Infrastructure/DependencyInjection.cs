@@ -23,6 +23,7 @@ public static class DependencyInjection
         services.AddSingleton<IGoogleLoginService, GoogleLoginService>();
         services.AddSingleton<FinancialEntryService>();
         services.AddSingleton<DashboardService>();
+        services.AddSingleton<FinancialPlanningService>();
         return services;
     }
 }

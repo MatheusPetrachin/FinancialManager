@@ -11,6 +11,7 @@ public sealed record EntrySaveRequest(
     long? ActualAmountCents,
     DateOnly ExpectedDate,
     DateOnly? ActualDate,
+    DateOnly? BudgetDestinationMonth,
     Guid CategoryId,
     Guid? PaymentMethodId,
     string? Notes,

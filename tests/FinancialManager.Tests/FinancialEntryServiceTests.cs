@@ -22,6 +22,7 @@ public sealed class FinancialEntryServiceTests
             null,
             new DateOnly(2026, 1, 31),
             null,
+            null,
             Guid.NewGuid(),
             null,
             null,
@@ -49,6 +50,7 @@ public sealed class FinancialEntryServiceTests
             null,
             new DateOnly(2026, 8, 1),
             null,
+            null,
             Guid.NewGuid(),
             null,
             null,
@@ -60,15 +62,71 @@ public sealed class FinancialEntryServiceTests
         Assert.Contains("data efetiva", exception.Message, StringComparison.OrdinalIgnoreCase);
     }
 
+    [Fact]
+    public async Task IncomeDestinationIsNormalizedToFirstDayOfMonth()
+    {
+        var service = new FinancialEntryService(new InMemoryFinancialStore());
+        var request = new EntrySaveRequest(
+            null,
+            "Seguro-desemprego",
+            EntryType.Income,
+            EntryStatus.Completed,
+            251_865,
+            null,
+            new DateOnly(2026, 9, 15),
+            new DateOnly(2026, 9, 15),
+            new DateOnly(2026, 10, 23),
+            Guid.NewGuid(),
+            null,
+            null,
+            RecurrenceFrequency.None,
+            null);
+
+        var result = await service.SaveAsync(request);
+
+        Assert.Equal(new DateOnly(2026, 10, 1), Assert.Single(result).BudgetDestinationMonth);
+    }
+
+    [Fact]
+    public async Task RejectsBudgetDestinationForExpense()
+    {
+        var service = new FinancialEntryService(new InMemoryFinancialStore());
+        var request = new EntrySaveRequest(
+            null,
+            "Conta de energia",
+            EntryType.Expense,
+            EntryStatus.Planned,
+            35_000,
+            null,
+            new DateOnly(2026, 9, 10),
+            null,
+            new DateOnly(2026, 10, 1),
+            Guid.NewGuid(),
+            null,
+            null,
+            RecurrenceFrequency.None,
+            null);
+
+        var exception = await Assert.ThrowsAsync<ArgumentException>(() => service.SaveAsync(request));
+
+        Assert.Contains("Somente receitas", exception.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
     private sealed class InMemoryFinancialStore : IFinancialStore
     {
         private readonly List<FinancialEntry> _entries = [];
+        private FinancialPlan _plan = new();
 
         public Task<IReadOnlyList<FinancialEntry>> GetEntriesAsync(DateOnly from, DateOnly to, CancellationToken cancellationToken = default) =>
             Task.FromResult<IReadOnlyList<FinancialEntry>>(_entries.Where(entry => entry.ExpectedDate >= from && entry.ExpectedDate <= to).ToArray());
 
         public Task<FinancialEntry?> GetEntryAsync(Guid id, CancellationToken cancellationToken = default) =>
             Task.FromResult(_entries.FirstOrDefault(entry => entry.Id == id));
+
+        public Task<IReadOnlyList<FinancialEntry>> GetEntriesAffectingBudgetMonthAsync(DateOnly monthStart, DateOnly monthEnd, CancellationToken cancellationToken = default) =>
+            Task.FromResult<IReadOnlyList<FinancialEntry>>(_entries.Where(entry =>
+                (entry.ExpectedDate >= monthStart && entry.ExpectedDate <= monthEnd) ||
+                entry.BudgetDestinationMonth == monthStart).ToArray());
 
         public Task AddEntriesAsync(IEnumerable<FinancialEntry> entries, CancellationToken cancellationToken = default)
         {
@@ -82,5 +140,12 @@ public sealed class FinancialEntryServiceTests
         public Task SaveCategoryAsync(Category category, CancellationToken cancellationToken = default) => Task.CompletedTask;
         public Task<IReadOnlyList<PaymentMethod>> GetPaymentMethodsAsync(bool activeOnly = true, CancellationToken cancellationToken = default) => Task.FromResult<IReadOnlyList<PaymentMethod>>([]);
         public Task SavePaymentMethodAsync(PaymentMethod paymentMethod, CancellationToken cancellationToken = default) => Task.CompletedTask;
+        public Task<FinancialPlan> GetFinancialPlanAsync(CancellationToken cancellationToken = default) => Task.FromResult(_plan);
+
+        public Task SaveFinancialPlanAsync(FinancialPlan plan, CancellationToken cancellationToken = default)
+        {
+            _plan = plan;
+            return Task.CompletedTask;
+        }
     }
 }
