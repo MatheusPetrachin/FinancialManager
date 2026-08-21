@@ -127,29 +127,11 @@ public partial class MainWindow : Window
 
         var period = _dashboardMonth.ToDateTime(TimeOnly.MinValue).ToString("MMMM 'de' yyyy", BrazilianCulture);
         DashboardPeriodText.Text = char.ToUpper(period[0], BrazilianCulture) + period[1..];
-        IncomeValueText.Text = Currency(summary.IncomeCents);
-        ExpenseValueText.Text = Currency(summary.ExpenseCents);
-        InvestmentValueText.Text = Currency(summary.InvestmentCents);
-        BalanceValueText.Text = Currency(summary.CashBalanceCents);
-        BalanceValueText.Foreground = summary.CashBalanceCents switch
-        {
-            > 0 => (Brush)FindResource("SuccessBrush"),
-            < 0 => (Brush)FindResource("DangerBrush"),
-            _ => (Brush)FindResource("InfoBrush")
-        };
-        BalanceStatusText.Text = summary.CashBalanceCents switch
-        {
-            > 0 => "Positivo no mês",
-            < 0 => "Negativo no mês",
-            _ => "Equilibrado no mês"
-        };
-        BalanceStatusText.Foreground = summary.CashBalanceCents switch
-        {
-            > 0 => (Brush)FindResource("SuccessBrush"),
-            < 0 => (Brush)FindResource("DangerBrush"),
-            _ => (Brush)FindResource("InfoBrush")
-        };
-        OperatingResultText.Text = $"Antes de investir: {Currency(summary.OperatingResultCents)}";
+        DashboardBreakdownText.Text =
+            $"Movimentação registrada: entradas {Currency(summary.IncomeCents)}  •  " +
+            $"despesas {Currency(summary.ExpenseCents)}  •  " +
+            $"investimentos {Currency(summary.InvestmentCents)}  •  " +
+            $"gasto realizado {Currency(planning.SpentCents)}";
         CashFlowChart.SetData(summary.DailyPoints);
         UpcomingGrid.ItemsSource = summary.UpcomingEntries.Select(entry => new EntryListItem(entry)).ToArray();
         ApplyPlanningSummary(planning, period);
@@ -160,16 +142,17 @@ public partial class MainWindow : Window
         PlanningPeriodText.Text = char.ToUpper(period[0], BrazilianCulture) + period[1..];
         SelectEnum(AppModeCombo, summary.Plan.Mode);
         MonthlyBudgetBox.Text = new Money(summary.Plan.MonthlyBudgetCents).Amount.ToString("N2", BrazilianCulture);
-        ReserveBalanceBox.Text = new Money(summary.Plan.ReserveBalanceCents).Amount.ToString("N2", BrazilianCulture);
 
-        BudgetValueText.Text = Currency(summary.Plan.MonthlyBudgetCents);
-        BudgetRemainingText.Text = summary.BudgetRemainingCents >= 0
-            ? $"{Currency(summary.BudgetRemainingCents)} restantes"
-            : $"{Currency(-summary.BudgetRemainingCents)} acima do orçamento";
-        BudgetSpentText.Text = Currency(summary.SpentCents);
-        BudgetCommittedText.Text = $"{Currency(summary.CommittedCents)} comprometidos";
-        ProjectedAvailableText.Text = Currency(summary.ProjectedAvailableCents);
-        ProjectedAvailableText.Foreground = summary.ProjectedAvailableCents switch
+        BudgetRemainingValueText.Text = Currency(summary.BudgetRemainingCents);
+        BudgetRemainingValueText.Foreground = summary.BudgetRemainingCents switch
+        {
+            > 0 => (Brush)FindResource("SuccessBrush"),
+            < 0 => (Brush)FindResource("DangerBrush"),
+            _ => (Brush)FindResource("InfoBrush")
+        };
+        BudgetSummaryText.Text = $"Orçamento {Currency(summary.Plan.MonthlyBudgetCents)} • {Currency(summary.CommittedCents)} comprometidos";
+        AvailableBalanceText.Text = Currency(summary.AvailableBalanceCents);
+        AvailableBalanceText.Foreground = summary.AvailableBalanceCents switch
         {
             > 0 => (Brush)FindResource("SuccessBrush"),
             < 0 => (Brush)FindResource("DangerBrush"),
@@ -177,11 +160,12 @@ public partial class MainWindow : Window
         };
 
         var allocationText = BuildAllocationText(summary);
-        AllocationSummaryText.Text = allocationText;
+        AllocationSummaryText.Text = summary.AllocatedToOtherMonthsCents == 0 && summary.AllocatedFromOtherMonthsCents == 0
+            ? "Receitas da competência menos saídas comprometidas"
+            : allocationText;
         RunwayValueText.Text = FormatRunway(summary.MonthsOfRunway);
-        ReserveValueText.Text = $"Reserva: {Currency(summary.Plan.ReserveBalanceCents)}";
         PlanningRunwayText.Text = $"Autonomia: {FormatRunway(summary.MonthsOfRunway)}";
-        PlanningAvailableText.Text = $"Disponível projetado: {Currency(summary.ProjectedAvailableCents)}";
+        PlanningAvailableBalanceText.Text = $"Saldo disponível: {Currency(summary.AvailableBalanceCents)}";
         PlanningAllocationText.Text = allocationText;
 
         BudgetCategoriesGrid.ItemsSource = summary.Categories
@@ -195,16 +179,15 @@ public partial class MainWindow : Window
     private async void SaveFinancialPlan_Click(object sender, RoutedEventArgs e)
     {
         if (AppModeCombo.SelectedItem is not EnumOption<AppMode> mode ||
-            !Money.TryParse(MonthlyBudgetBox.Text, out var monthlyBudget) ||
-            !Money.TryParse(ReserveBalanceBox.Text, out var reserveBalance))
+            !Money.TryParse(MonthlyBudgetBox.Text, out var monthlyBudget))
         {
-            ShowInfo("Informe o modo, o orçamento mensal e a reserva usando valores válidos.");
+            ShowInfo("Informe o modo e o orçamento mensal usando um valor válido.");
             return;
         }
 
         await RunUiActionAsync(async () =>
         {
-            await _planningService.SavePlanAsync(mode.Value, monthlyBudget.Cents, reserveBalance.Cents);
+            await _planningService.SavePlanAsync(mode.Value, monthlyBudget.Cents);
             await RefreshDashboardAsync();
         }, "Planejamento salvo");
     }
@@ -356,20 +339,49 @@ public partial class MainWindow : Window
             return;
         }
 
-        var confirmation = MessageBox.Show(
-            $"Excluir o lançamento \"{selected.Description}\"?",
-            "Confirmar exclusão",
-            MessageBoxButton.YesNo,
-            MessageBoxImage.Warning);
-
-        if (confirmation != MessageBoxResult.Yes)
+        var deleteRecurrence = false;
+        if (selected.Entry.RecurrenceGroupId is not null)
         {
-            return;
+            var recurrenceConfirmation = MessageBox.Show(
+                $"\"{selected.Description}\" faz parte de uma recorrência.\n\n" +
+                "Sim: excluir toda a recorrência.\n" +
+                "Não: excluir somente este lançamento.\n" +
+                "Cancelar: não excluir.",
+                "Excluir lançamento recorrente",
+                MessageBoxButton.YesNoCancel,
+                MessageBoxImage.Warning);
+
+            if (recurrenceConfirmation == MessageBoxResult.Cancel)
+            {
+                return;
+            }
+
+            deleteRecurrence = recurrenceConfirmation == MessageBoxResult.Yes;
+        }
+        else
+        {
+            var confirmation = MessageBox.Show(
+                $"Excluir o lançamento \"{selected.Description}\"?",
+                "Confirmar exclusão",
+                MessageBoxButton.YesNo,
+                MessageBoxImage.Warning);
+
+            if (confirmation != MessageBoxResult.Yes)
+            {
+                return;
+            }
         }
 
         await RunUiActionAsync(async () =>
         {
-            await _entryService.DeleteAsync(selected.Entry.Id);
+            if (deleteRecurrence)
+            {
+                await _entryService.DeleteRecurrenceAsync(selected.Entry.RecurrenceGroupId!.Value);
+            }
+            else
+            {
+                await _entryService.DeleteAsync(selected.Entry.Id);
+            }
             await RefreshEntriesAsync();
             await RefreshDashboardAsync();
         }, "Lançamento excluído");

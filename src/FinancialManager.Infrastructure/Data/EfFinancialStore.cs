@@ -74,6 +74,14 @@ public sealed class EfFinancialStore(IDbContextFactory<FinancialManagerDbContext
         await context.SaveChangesAsync(cancellationToken);
     }
 
+    public async Task DeleteRecurrenceAsync(Guid recurrenceGroupId, CancellationToken cancellationToken = default)
+    {
+        await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
+        await context.FinancialEntries
+            .Where(entry => entry.RecurrenceGroupId == recurrenceGroupId)
+            .ExecuteDeleteAsync(cancellationToken);
+    }
+
     public async Task<IReadOnlyList<Category>> GetCategoriesAsync(
         bool activeOnly = true,
         CancellationToken cancellationToken = default)

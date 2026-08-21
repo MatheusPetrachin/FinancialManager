@@ -13,14 +13,22 @@
 
 ## Incremento 1 — autonomia financeira
 
-- [x] Persistir modo, orçamento mensal e reserva.
+- [x] Persistir modo e orçamento mensal.
 - [x] Adicionar limite mensal às categorias de despesa.
 - [x] Permitir destinar receitas a outro mês.
-- [x] Calcular gasto realizado, comprometido e disponível projetado.
+- [x] Calcular gasto realizado, comprometido e saldo disponível.
 - [x] Calcular meses de autonomia.
 - [x] Exibir métricas no dashboard.
 - [x] Criar área de planejamento para editar valores e limites.
 - [x] Cobrir regras e migration com testes.
+
+## Refinamento 1.1 — simplicidade e recorrências
+
+- [x] Permitir excluir uma ocorrência ou a recorrência inteira.
+- [x] Escolher destino de receita por competência `MM/AAAA`.
+- [x] Avançar a competência junto com receitas recorrentes.
+- [x] Simplificar o dashboard para três indicadores principais.
+- [x] Calcular autonomia usando o saldo disponível.
 
 ## Incremento 2 — visão e mobilidade dos dados
 

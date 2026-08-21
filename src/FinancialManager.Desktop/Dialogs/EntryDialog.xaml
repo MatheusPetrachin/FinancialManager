@@ -51,7 +51,7 @@
                         </StackPanel>
                         <StackPanel Grid.Column="2">
                             <TextBlock Text="Data prevista *" FontWeight="SemiBold" Margin="0,0,0,5" />
-                            <DatePicker x:Name="ExpectedDatePicker" AutomationProperties.Name="Data prevista" />
+                            <DatePicker x:Name="ExpectedDatePicker" AutomationProperties.Name="Data prevista" SelectedDateChanged="ExpectedDatePicker_SelectedDateChanged" />
                         </StackPanel>
                     </Grid>
 
@@ -105,8 +105,8 @@
                                        TextWrapping="Wrap"
                                        Margin="24,5,0,10" />
                             <StackPanel x:Name="BudgetDestinationPickerPanel" Margin="24,0,0,0" IsEnabled="False">
-                                <TextBlock Text="Mês de destino" FontWeight="SemiBold" Margin="0,0,0,5" />
-                                <DatePicker x:Name="BudgetDestinationDatePicker" AutomationProperties.Name="Mês de destino da receita" />
+                                <TextBlock Text="Competência de destino" FontWeight="SemiBold" Margin="0,0,0,5" />
+                                <ComboBox x:Name="BudgetDestinationMonthCombo" AutomationProperties.Name="Competência de destino da receita" />
                             </StackPanel>
                         </StackPanel>
                     </Border>

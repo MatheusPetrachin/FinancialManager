@@ -5,7 +5,7 @@
 Aplicativo desktop Windows, local e offline-first, para registrar finanças pessoais e responder duas perguntas:
 
 1. Estou terminando o mês positivo ou negativo?
-2. Por quantos meses minha reserva sustenta o orçamento atual?
+2. Por quantos meses o saldo disponível sustenta o orçamento atual?
 
 ## Decisões duradouras
 

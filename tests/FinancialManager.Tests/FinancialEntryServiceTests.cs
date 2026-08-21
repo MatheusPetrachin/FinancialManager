@@ -112,10 +112,68 @@ public sealed class FinancialEntryServiceTests
         Assert.Contains("Somente receitas", exception.Message, StringComparison.OrdinalIgnoreCase);
     }
 
+    [Fact]
+    public async Task DeletesEveryEntryInARecurrence()
+    {
+        var store = new InMemoryFinancialStore();
+        var service = new FinancialEntryService(store);
+        var request = new EntrySaveRequest(
+            null,
+            "Internet",
+            EntryType.Expense,
+            EntryStatus.Planned,
+            12_000,
+            null,
+            new DateOnly(2026, 9, 10),
+            null,
+            null,
+            Guid.NewGuid(),
+            null,
+            null,
+            RecurrenceFrequency.Monthly,
+            new DateOnly(2026, 11, 10));
+
+        var created = await service.SaveAsync(request);
+        var recurrenceGroupId = Assert.Single(created.Select(entry => entry.RecurrenceGroupId).Distinct());
+
+        await service.DeleteRecurrenceAsync(recurrenceGroupId!.Value);
+
+        Assert.Empty(store.Entries);
+    }
+
+    [Fact]
+    public async Task RecurringIncomeMovesDestinationCompetenceWithEachOccurrence()
+    {
+        var service = new FinancialEntryService(new InMemoryFinancialStore());
+        var request = new EntrySaveRequest(
+            null,
+            "Recebimento mensal",
+            EntryType.Income,
+            EntryStatus.Planned,
+            250_000,
+            null,
+            new DateOnly(2026, 10, 5),
+            null,
+            new DateOnly(2026, 11, 1),
+            Guid.NewGuid(),
+            null,
+            null,
+            RecurrenceFrequency.Monthly,
+            new DateOnly(2026, 12, 5));
+
+        var result = await service.SaveAsync(request);
+
+        Assert.Equal(
+            [new DateOnly(2026, 11, 1), new DateOnly(2026, 12, 1), new DateOnly(2027, 1, 1)],
+            result.Select(entry => entry.BudgetDestinationMonth));
+    }
+
     private sealed class InMemoryFinancialStore : IFinancialStore
     {
         private readonly List<FinancialEntry> _entries = [];
         private FinancialPlan _plan = new();
+
+        public IReadOnlyList<FinancialEntry> Entries => _entries;
 
         public Task<IReadOnlyList<FinancialEntry>> GetEntriesAsync(DateOnly from, DateOnly to, CancellationToken cancellationToken = default) =>
             Task.FromResult<IReadOnlyList<FinancialEntry>>(_entries.Where(entry => entry.ExpectedDate >= from && entry.ExpectedDate <= to).ToArray());
@@ -135,7 +193,16 @@ public sealed class FinancialEntryServiceTests
         }
 
         public Task UpdateEntryAsync(FinancialEntry entry, CancellationToken cancellationToken = default) => Task.CompletedTask;
-        public Task DeleteEntryAsync(Guid id, CancellationToken cancellationToken = default) => Task.CompletedTask;
+        public Task DeleteEntryAsync(Guid id, CancellationToken cancellationToken = default)
+        {
+            _entries.RemoveAll(entry => entry.Id == id);
+            return Task.CompletedTask;
+        }
+        public Task DeleteRecurrenceAsync(Guid recurrenceGroupId, CancellationToken cancellationToken = default)
+        {
+            _entries.RemoveAll(entry => entry.RecurrenceGroupId == recurrenceGroupId);
+            return Task.CompletedTask;
+        }
         public Task<IReadOnlyList<Category>> GetCategoriesAsync(bool activeOnly = true, CancellationToken cancellationToken = default) => Task.FromResult<IReadOnlyList<Category>>([]);
         public Task SaveCategoryAsync(Category category, CancellationToken cancellationToken = default) => Task.CompletedTask;
         public Task<IReadOnlyList<PaymentMethod>> GetPaymentMethodsAsync(bool activeOnly = true, CancellationToken cancellationToken = default) => Task.FromResult<IReadOnlyList<PaymentMethod>>([]);

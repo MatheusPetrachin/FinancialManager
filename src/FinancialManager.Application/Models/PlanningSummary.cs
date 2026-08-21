@@ -10,7 +10,7 @@ public sealed record PlanningSummary(
     long CommittedCents,
     long UsableIncomeCents,
     long ProjectedOutflowCents,
-    long ProjectedAvailableCents,
+    long AvailableBalanceCents,
     long AllocatedToOtherMonthsCents,
     long AllocatedFromOtherMonthsCents,
     long BudgetRemainingCents,

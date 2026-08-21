@@ -52,6 +52,16 @@ public sealed class FinancialEntryService(IFinancialStore store)
     public Task DeleteAsync(Guid id, CancellationToken cancellationToken = default) =>
         store.DeleteEntryAsync(id, cancellationToken);
 
+    public Task DeleteRecurrenceAsync(Guid recurrenceGroupId, CancellationToken cancellationToken = default)
+    {
+        if (recurrenceGroupId == Guid.Empty)
+        {
+            throw new ArgumentException("A recorrência informada é inválida.");
+        }
+
+        return store.DeleteRecurrenceAsync(recurrenceGroupId, cancellationToken);
+    }
+
     private static void Validate(EntrySaveRequest request)
     {
         if (string.IsNullOrWhiteSpace(request.Description))
@@ -77,11 +87,6 @@ public sealed class FinancialEntryService(IFinancialStore store)
         if (request.BudgetDestinationMonth is not null && request.Type != EntryType.Income)
         {
             throw new ArgumentException("Somente receitas podem ser destinadas ao orçamento de outro mês.");
-        }
-
-        if (request.BudgetDestinationMonth is not null && request.Recurrence != RecurrenceFrequency.None)
-        {
-            throw new ArgumentException("Uma receita destinada a outro mês não pode ser criada como recorrente.");
         }
 
         if (request.Recurrence != RecurrenceFrequency.None && request.RepeatUntil is null)
@@ -142,15 +147,30 @@ public sealed class FinancialEntryService(IFinancialStore store)
         entry.ActualAmountCents = request.ActualAmountCents;
         entry.ExpectedDate = expectedDate;
         entry.ActualDate = request.ActualDate;
-        var destinationMonth = request.BudgetDestinationMonth is null
-            ? (DateOnly?)null
-            : new DateOnly(request.BudgetDestinationMonth.Value.Year, request.BudgetDestinationMonth.Value.Month, 1);
         var entryMonth = new DateOnly(expectedDate.Year, expectedDate.Month, 1);
-        entry.BudgetDestinationMonth = destinationMonth == entryMonth ? null : destinationMonth;
+        entry.BudgetDestinationMonth = ResolveDestinationMonth(request, entryMonth);
         entry.CategoryId = request.CategoryId;
         entry.PaymentMethodId = request.PaymentMethodId;
         entry.Notes = string.IsNullOrWhiteSpace(request.Notes) ? null : request.Notes.Trim();
         entry.RecurrenceGroupId = recurrenceGroupId;
         entry.UpdatedAtUtc = DateTime.UtcNow;
+    }
+
+    private static DateOnly? ResolveDestinationMonth(EntrySaveRequest request, DateOnly entryMonth)
+    {
+        if (request.BudgetDestinationMonth is null)
+        {
+            return null;
+        }
+
+        var firstEntryMonth = new DateOnly(request.ExpectedDate.Year, request.ExpectedDate.Month, 1);
+        var firstDestinationMonth = new DateOnly(
+            request.BudgetDestinationMonth.Value.Year,
+            request.BudgetDestinationMonth.Value.Month,
+            1);
+        var monthOffset = ((firstDestinationMonth.Year - firstEntryMonth.Year) * 12) +
+                          firstDestinationMonth.Month - firstEntryMonth.Month;
+        var destinationMonth = entryMonth.AddMonths(monthOffset);
+        return destinationMonth == entryMonth ? null : destinationMonth;
     }
 }

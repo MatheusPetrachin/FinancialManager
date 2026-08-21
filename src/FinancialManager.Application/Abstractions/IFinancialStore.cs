@@ -10,6 +10,7 @@ public interface IFinancialStore
     Task AddEntriesAsync(IEnumerable<FinancialEntry> entries, CancellationToken cancellationToken = default);
     Task UpdateEntryAsync(FinancialEntry entry, CancellationToken cancellationToken = default);
     Task DeleteEntryAsync(Guid id, CancellationToken cancellationToken = default);
+    Task DeleteRecurrenceAsync(Guid recurrenceGroupId, CancellationToken cancellationToken = default);
 
     Task<IReadOnlyList<Category>> GetCategoriesAsync(bool activeOnly = true, CancellationToken cancellationToken = default);
     Task SaveCategoryAsync(Category category, CancellationToken cancellationToken = default);

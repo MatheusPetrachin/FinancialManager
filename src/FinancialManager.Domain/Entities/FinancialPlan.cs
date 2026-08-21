@@ -9,6 +9,7 @@ public sealed class FinancialPlan
     public Guid Id { get; set; } = DefaultId;
     public AppMode Mode { get; set; } = AppMode.Transition;
     public long MonthlyBudgetCents { get; set; } = 250_000;
+    // Mantido no schema por compatibilidade; autonomia usa o saldo disponível calculado.
     public long ReserveBalanceCents { get; set; }
     public DateTime UpdatedAtUtc { get; set; } = DateTime.UtcNow;
 }

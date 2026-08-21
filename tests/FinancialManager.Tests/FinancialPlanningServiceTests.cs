@@ -31,17 +31,18 @@ public sealed class FinancialPlanningServiceTests
         var completed = Entry(new DateOnly(2026, 8, 5), EntryType.Expense, 60_000, ExpenseCategoryId);
         completed.Status = EntryStatus.Completed;
         var planned = Entry(new DateOnly(2026, 8, 20), EntryType.Expense, 40_000, ExpenseCategoryId);
-        var plan = new FinancialPlan { MonthlyBudgetCents = 250_000, ReserveBalanceCents = 1_125_000 };
+        var income = Entry(new DateOnly(2026, 8, 1), EntryType.Income, 1_225_000, IncomeCategoryId);
+        var plan = new FinancialPlan { MonthlyBudgetCents = 250_000, ReserveBalanceCents = 9_999_999 };
 
         var summary = FinancialPlanningService.Build(
-            [completed, planned],
+            [income, completed, planned],
             Categories(120_000),
             plan,
             new DateOnly(2026, 8, 1));
 
         Assert.Equal(60_000, summary.SpentCents);
         Assert.Equal(100_000, summary.CommittedCents);
-        Assert.Equal(190_000, summary.BudgetRemainingCents);
+        Assert.Equal(150_000, summary.BudgetRemainingCents);
         Assert.Equal(4.5m, summary.MonthsOfRunway);
         Assert.Equal(60_000, summary.Categories.Single().RemainingCents);
     }
@@ -61,7 +62,8 @@ public sealed class FinancialPlanningServiceTests
 
         Assert.Equal(100_000, summary.CommittedCents);
         Assert.Equal(150_000, summary.ProjectedOutflowCents);
-        Assert.Equal(150_000, summary.ProjectedAvailableCents);
+        Assert.Equal(150_000, summary.AvailableBalanceCents);
+        Assert.Equal(0.6m, summary.MonthsOfRunway);
     }
 
     private static FinancialEntry Entry(DateOnly date, EntryType type, long cents, Guid categoryId) =>

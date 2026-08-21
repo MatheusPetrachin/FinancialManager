@@ -23,7 +23,7 @@ Entidades principais:
 - `FinancialEntry`: lançamento financeiro e eventual mês de destino da receita.
 - `Category`: classificação e limite mensal opcional.
 - `PaymentMethod`: conta ou forma de pagamento.
-- `FinancialPlan`: configuração única de modo, orçamento e reserva.
+- `FinancialPlan`: configuração única de modo e orçamento. A coluna histórica de reserva é mantida apenas por compatibilidade e não participa dos cálculos.
 
 `FinancialPlan` usa uma linha única conhecida pela aplicação. Isso mantém configurações financeiras transacionais no banco, enquanto `appsettings.json` permanece reservado a configurações locais de autenticação.
 

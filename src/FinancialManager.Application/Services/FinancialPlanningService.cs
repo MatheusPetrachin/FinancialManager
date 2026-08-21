@@ -29,7 +29,6 @@ public sealed class FinancialPlanningService(IFinancialStore store)
     public async Task SavePlanAsync(
         AppMode mode,
         long monthlyBudgetCents,
-        long reserveBalanceCents,
         CancellationToken cancellationToken = default)
     {
         if (monthlyBudgetCents < 0)
@@ -37,15 +36,9 @@ public sealed class FinancialPlanningService(IFinancialStore store)
             throw new ArgumentException("O orçamento mensal não pode ser negativo.");
         }
 
-        if (reserveBalanceCents < 0)
-        {
-            throw new ArgumentException("A reserva não pode ser negativa.");
-        }
-
         var plan = await store.GetFinancialPlanAsync(cancellationToken);
         plan.Mode = mode;
         plan.MonthlyBudgetCents = monthlyBudgetCents;
-        plan.ReserveBalanceCents = reserveBalanceCents;
         await store.SaveFinancialPlanAsync(plan, cancellationToken);
     }
 
@@ -115,9 +108,11 @@ public sealed class FinancialPlanningService(IFinancialStore store)
             .Sum(entry => entry.EffectiveAmountCents);
         var committed = expenses.Sum(entry => entry.EffectiveAmountCents);
         var projectedOutflow = committed + investments.Sum(entry => entry.EffectiveAmountCents);
+        var projectedAvailable = usableIncome - projectedOutflow;
+        var runwayBase = Math.Max(0, projectedAvailable);
         decimal? runway = plan.MonthlyBudgetCents == 0
             ? null
-            : decimal.Round((decimal)plan.ReserveBalanceCents / plan.MonthlyBudgetCents, 1);
+            : decimal.Round((decimal)runwayBase / plan.MonthlyBudgetCents, 1);
 
         var expenseCategories = categorySource
             .Where(category => category.Type == EntryType.Expense)
@@ -147,10 +142,10 @@ public sealed class FinancialPlanningService(IFinancialStore store)
             committed,
             usableIncome,
             projectedOutflow,
-            usableIncome - projectedOutflow,
+            projectedAvailable,
             allocatedToOtherMonths,
             allocatedFromOtherMonths,
-            plan.MonthlyBudgetCents - spent,
+            plan.MonthlyBudgetCents - committed,
             runway,
             expenseCategories);
     }

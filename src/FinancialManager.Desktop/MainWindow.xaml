@@ -113,65 +113,42 @@
                         </StackPanel>
                     </Grid>
 
-                    <UniformGrid Grid.Row="1" Columns="4" Margin="0,22,0,18">
-                        <Border Style="{StaticResource CardStyle}" Margin="0,0,10,0">
+                    <UniformGrid Grid.Row="1" Columns="3" Margin="0,22,0,12">
+                        <Border Style="{StaticResource CardStyle}" Margin="0,0,8,0">
                             <StackPanel>
-                                <TextBlock Text="Receitas" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-                                <TextBlock x:Name="IncomeValueText" Text="R$ 0,00" FontSize="23" FontWeight="SemiBold" Foreground="{StaticResource SuccessBrush}" Margin="0,8,0,0" />
+                                <TextBlock Text="Saldo disponível" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                <TextBlock x:Name="AvailableBalanceText" Text="R$ 0,00" FontSize="27" FontWeight="SemiBold" Margin="0,8,0,0" />
+                                <TextBlock x:Name="AllocationSummaryText" Text="Receitas desta competência menos saídas comprometidas" Foreground="{DynamicResource TextFillColorSecondaryBrush}" FontSize="11" Margin="0,5,0,0" TextTrimming="CharacterEllipsis" />
                             </StackPanel>
                         </Border>
-                        <Border Style="{StaticResource CardStyle}" Margin="4,0,6,0">
+                        <Border Style="{StaticResource CardStyle}" Margin="4,0">
                             <StackPanel>
-                                <TextBlock Text="Despesas" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-                                <TextBlock x:Name="ExpenseValueText" Text="R$ 0,00" FontSize="23" FontWeight="SemiBold" Foreground="{StaticResource DangerBrush}" Margin="0,8,0,0" />
+                                <TextBlock Text="Orçamento restante" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                <TextBlock x:Name="BudgetRemainingValueText" Text="R$ 0,00" FontSize="27" FontWeight="SemiBold" Margin="0,8,0,0" />
+                                <TextBlock x:Name="BudgetSummaryText" Text="Orçamento R$ 0,00 • comprometido R$ 0,00" Foreground="{DynamicResource TextFillColorSecondaryBrush}" FontSize="11" Margin="0,5,0,0" />
                             </StackPanel>
                         </Border>
-                        <Border Style="{StaticResource CardStyle}" Margin="6,0,4,0">
+                        <Border Style="{StaticResource CardStyle}" Margin="8,0,0,0">
                             <StackPanel>
-                                <TextBlock Text="Investimentos" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-                                <TextBlock x:Name="InvestmentValueText" Text="R$ 0,00" FontSize="23" FontWeight="SemiBold" Foreground="{StaticResource InfoBrush}" Margin="0,8,0,0" />
-                            </StackPanel>
-                        </Border>
-                        <Border Style="{StaticResource CardStyle}" Margin="10,0,0,0">
-                            <StackPanel>
-                                <TextBlock Text="Saldo de caixa" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-                                <TextBlock x:Name="BalanceValueText" Text="R$ 0,00" FontSize="23" FontWeight="SemiBold" Margin="0,8,0,0" />
-                                <TextBlock x:Name="BalanceStatusText" Text="Sem movimentação no mês" FontWeight="SemiBold" FontSize="12" Margin="0,5,0,0" />
-                                <TextBlock x:Name="OperatingResultText" Text="Antes de investir: R$ 0,00" Foreground="{DynamicResource TextFillColorSecondaryBrush}" FontSize="11" Margin="0,3,0,0" />
+                                <TextBlock Text="Autonomia" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                <TextBlock x:Name="RunwayValueText" Text="—" FontSize="27" FontWeight="SemiBold" Foreground="{StaticResource InfoBrush}" Margin="0,8,0,0" />
+                                <TextBlock Text="Saldo disponível ÷ orçamento mensal" Foreground="{DynamicResource TextFillColorSecondaryBrush}" FontSize="11" Margin="0,5,0,0" />
                             </StackPanel>
                         </Border>
                     </UniformGrid>
 
-                    <UniformGrid Grid.Row="2" Columns="4" Margin="0,0,0,18">
-                        <Border Style="{StaticResource CardStyle}" Margin="0,0,10,0" Padding="16">
-                            <StackPanel>
-                                <TextBlock Text="Orçamento mensal" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-                                <TextBlock x:Name="BudgetValueText" Text="R$ 0,00" FontSize="21" FontWeight="SemiBold" Margin="0,6,0,0" />
-                                <TextBlock x:Name="BudgetRemainingText" Text="R$ 0,00 restantes" Foreground="{DynamicResource TextFillColorSecondaryBrush}" FontSize="11" Margin="0,3,0,0" />
-                            </StackPanel>
-                        </Border>
-                        <Border Style="{StaticResource CardStyle}" Margin="4,0,6,0" Padding="16">
-                            <StackPanel>
-                                <TextBlock Text="Gasto realizado" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-                                <TextBlock x:Name="BudgetSpentText" Text="R$ 0,00" FontSize="21" FontWeight="SemiBold" Foreground="{StaticResource DangerBrush}" Margin="0,6,0,0" />
-                                <TextBlock x:Name="BudgetCommittedText" Text="R$ 0,00 comprometidos" Foreground="{DynamicResource TextFillColorSecondaryBrush}" FontSize="11" Margin="0,3,0,0" />
-                            </StackPanel>
-                        </Border>
-                        <Border Style="{StaticResource CardStyle}" Margin="6,0,4,0" Padding="16">
-                            <StackPanel>
-                                <TextBlock Text="Disponível projetado" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-                                <TextBlock x:Name="ProjectedAvailableText" Text="R$ 0,00" FontSize="21" FontWeight="SemiBold" Margin="0,6,0,0" />
-                                <TextBlock x:Name="AllocationSummaryText" Text="Sem valores destinados a outros meses" Foreground="{DynamicResource TextFillColorSecondaryBrush}" FontSize="11" Margin="0,3,0,0" TextTrimming="CharacterEllipsis" />
-                            </StackPanel>
-                        </Border>
-                        <Border Style="{StaticResource CardStyle}" Margin="10,0,0,0" Padding="16">
-                            <StackPanel>
-                                <TextBlock Text="Autonomia da reserva" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-                                <TextBlock x:Name="RunwayValueText" Text="—" FontSize="21" FontWeight="SemiBold" Foreground="{StaticResource InfoBrush}" Margin="0,6,0,0" />
-                                <TextBlock x:Name="ReserveValueText" Text="Reserva: R$ 0,00" Foreground="{DynamicResource TextFillColorSecondaryBrush}" FontSize="11" Margin="0,3,0,0" />
-                            </StackPanel>
-                        </Border>
-                    </UniformGrid>
+                    <Border Grid.Row="2"
+                            Background="{DynamicResource SubtleFillColorSecondaryBrush}"
+                            BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
+                            BorderThickness="1"
+                            CornerRadius="8"
+                            Padding="14,10"
+                            Margin="0,0,0,18">
+                        <TextBlock x:Name="DashboardBreakdownText"
+                                   Text="Entradas: R$ 0,00  •  Despesas: R$ 0,00  •  Investimentos: R$ 0,00"
+                                   Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                   TextWrapping="Wrap" />
+                    </Border>
 
                     <Grid Grid.Row="3">
                         <Grid.ColumnDefinitions>
@@ -330,7 +307,7 @@
                     <Grid>
                         <StackPanel>
                             <TextBlock Text="Planejamento financeiro" Style="{StaticResource PageTitleStyle}" />
-                            <TextBlock Text="Defina seu orçamento, sua reserva e acompanhe por quanto tempo ela sustenta seus gastos." Style="{StaticResource PageDescriptionStyle}" />
+                            <TextBlock Text="Defina seu orçamento e acompanhe por quanto tempo o saldo disponível sustenta seus gastos." Style="{StaticResource PageDescriptionStyle}" />
                         </StackPanel>
                         <Border Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
                                 BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
@@ -362,9 +339,6 @@
                                     <TextBlock Text="Orçamento mensal" Style="{StaticResource FormLabelStyle}" Margin="0,16,0,6" />
                                     <TextBox x:Name="MonthlyBudgetBox" TextAlignment="Right" ToolTip="Ex.: 2.500,00" AutomationProperties.Name="Orçamento mensal" />
 
-                                    <TextBlock Text="Reserva disponível" Style="{StaticResource FormLabelStyle}" Margin="0,16,0,6" />
-                                    <TextBox x:Name="ReserveBalanceBox" TextAlignment="Right" ToolTip="Ex.: 25.000,00" AutomationProperties.Name="Reserva disponível" />
-
                                     <Button Style="{StaticResource PrimaryButtonStyle}"
                                             Margin="0,18,0,0"
                                             HorizontalAlignment="Left"
@@ -379,7 +353,7 @@
 
                                     <TextBlock Text="Resumo do período" FontSize="17" FontWeight="SemiBold" />
                                     <TextBlock x:Name="PlanningRunwayText" Text="Autonomia: —" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource InfoBrush}" Margin="0,14,0,0" />
-                                    <TextBlock x:Name="PlanningAvailableText" Text="Disponível projetado: R$ 0,00" Margin="0,8,0,0" />
+                                    <TextBlock x:Name="PlanningAvailableBalanceText" Text="Saldo disponível: R$ 0,00" Margin="0,8,0,0" />
                                     <TextBlock x:Name="PlanningAllocationText" Text="Nenhuma receita destinada a outro mês." Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" Margin="0,8,0,0" />
                                 </StackPanel>
                             </ScrollViewer>

@@ -2,7 +2,7 @@
 
 Aplicação desktop Windows para gerenciamento financeiro pessoal. Os lançamentos são livres por data; dias de recebimento ou pagamento não são fixados pelo sistema.
 
-Além do fluxo de caixa mensal, o aplicativo acompanha orçamento, reserva e autonomia financeira: quantos meses a reserva sustenta o orçamento configurado.
+Além do fluxo de caixa mensal, o aplicativo acompanha orçamento e autonomia financeira: quantos meses o saldo disponível sustenta o orçamento configurado.
 
 ## Tecnologias
 
@@ -16,7 +16,7 @@ Além do fluxo de caixa mensal, o aplicativo acompanha orçamento, reserva e aut
 
 - Receitas, despesas e investimentos planejados ou realizados.
 - Recorrência livre e filtros por período.
-- Dashboard com saldo, gráfico diário, orçamento e autonomia da reserva.
+- Dashboard simples com saldo disponível, orçamento restante e autonomia.
 - Limites mensais por categoria de despesa.
 - Receita destinada ao orçamento de outro mês, sem distorcer o disponível atual.
 - Modos Transição e Normal sem perda de histórico.

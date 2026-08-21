@@ -33,7 +33,6 @@ public partial class EntryDialog : Window
         ExpectedDatePicker.SelectedDate = DateTime.Today;
         ActualDatePicker.SelectedDate = DateTime.Today;
         RepeatUntilPicker.SelectedDate = DateTime.Today.AddMonths(11);
-        BudgetDestinationDatePicker.SelectedDate = new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1).AddMonths(1);
 
         if (existing is not null)
         {
@@ -54,7 +53,7 @@ public partial class EntryDialog : Window
         ExpectedDatePicker.SelectedDate = entry.ExpectedDate.ToDateTime(TimeOnly.MinValue);
         ActualDatePicker.SelectedDate = entry.ActualDate?.ToDateTime(TimeOnly.MinValue);
         AllocateToMonthCheckBox.IsChecked = entry.BudgetDestinationMonth is not null;
-        BudgetDestinationDatePicker.SelectedDate = entry.BudgetDestinationMonth?.ToDateTime(TimeOnly.MinValue);
+        PopulateDestinationMonths(entry.BudgetDestinationMonth);
         NotesBox.Text = entry.Notes;
         PaymentMethodCombo.SelectedItem = paymentMethods.FirstOrDefault(method => method.Id == entry.PaymentMethodId);
         RecurrencePanel.Visibility = Visibility.Collapsed;
@@ -76,6 +75,44 @@ public partial class EntryDialog : Window
         {
             AllocateToMonthCheckBox.IsChecked = false;
         }
+    }
+
+    private void ExpectedDatePicker_SelectedDateChanged(object sender, SelectionChangedEventArgs e) =>
+        PopulateDestinationMonths();
+
+    private void PopulateDestinationMonths(DateOnly? selectedMonth = null)
+    {
+        if (ExpectedDatePicker.SelectedDate is null)
+        {
+            BudgetDestinationMonthCombo.ItemsSource = null;
+            return;
+        }
+
+        var expectedDate = DateOnly.FromDateTime(ExpectedDatePicker.SelectedDate.Value);
+        var expectedMonth = new DateOnly(expectedDate.Year, expectedDate.Month, 1);
+        var months = Enumerable.Range(1, 60)
+            .Select(offset => expectedMonth.AddMonths(offset))
+            .ToList();
+
+        if (selectedMonth is not null)
+        {
+            var normalized = new DateOnly(selectedMonth.Value.Year, selectedMonth.Value.Month, 1);
+            if (!months.Contains(normalized))
+            {
+                months.Add(normalized);
+                months.Sort();
+            }
+        }
+
+        var options = months
+            .Select(month => new MonthOption(month, month.ToString("MM/yyyy")))
+            .ToArray();
+        BudgetDestinationMonthCombo.ItemsSource = options;
+        BudgetDestinationMonthCombo.SelectedItem = selectedMonth is null
+            ? options.FirstOrDefault()
+            : options.FirstOrDefault(option =>
+                option.Value.Year == selectedMonth.Value.Year &&
+                option.Value.Month == selectedMonth.Value.Month);
     }
 
     private void RefreshCategories(Guid? selectedId)
@@ -110,12 +147,6 @@ public partial class EntryDialog : Window
     {
         var allocate = AllocateToMonthCheckBox.IsChecked == true;
         BudgetDestinationPickerPanel.IsEnabled = allocate;
-        RecurrencePanel.IsEnabled = !allocate;
-
-        if (allocate && RecurrenceCombo.Items.Count > 0)
-        {
-            SelectEnum(RecurrenceCombo, RecurrenceFrequency.None);
-        }
     }
 
     private void Save_Click(object sender, RoutedEventArgs e)
@@ -160,13 +191,13 @@ public partial class EntryDialog : Window
         DateOnly? budgetDestinationMonth = null;
         if (type.Value == EntryType.Income && AllocateToMonthCheckBox.IsChecked == true)
         {
-            if (BudgetDestinationDatePicker.SelectedDate is null)
+            if (BudgetDestinationMonthCombo.SelectedItem is not MonthOption destinationMonth)
             {
-                ValidationText.Text = "Informe o mês de destino da receita.";
+                ValidationText.Text = "Informe a competência de destino da receita.";
                 return;
             }
 
-            budgetDestinationMonth = DateOnly.FromDateTime(BudgetDestinationDatePicker.SelectedDate.Value);
+            budgetDestinationMonth = destinationMonth.Value;
         }
 
         Request = new EntrySaveRequest(
